@@ -93,11 +93,13 @@
 		void load(month, monthEnd);
 	});
 
+	let helpersLoaded = false;
 	$effect(() => {
-		if (plan?.canManage && !helpers.length) {
+		if (plan?.canManage && !helpersLoaded) {
+			helpersLoaded = true;
 			apiFetch<Helper[]>(`${B}/helpers`)
 				.then((h) => (helpers = h))
-				.catch(() => {});
+				.catch(() => (helpersLoaded = false));
 		}
 	});
 
@@ -210,7 +212,13 @@
 {/if}
 
 {#if tab === 'appointments' && plan?.canManage}
-	<AppointmentsTab duties={plan.duties} onchanged={() => cache.clear()} />
+	<AppointmentsTab
+		duties={plan.duties}
+		onchanged={() => {
+			cache.clear();
+			void load();
+		}}
+	/>
 {:else if tab === 'people' && plan?.canManage}
 	<PeopleTab
 		duties={plan.duties}

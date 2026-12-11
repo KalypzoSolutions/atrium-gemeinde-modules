@@ -7,7 +7,7 @@
  * Abgleich bei Bedarf (Gruppenliste, Belegungsplan), höchstens alle `SYNC_MS`; außerhalb jeder Transaktion aufrufen.
  */
 import { sql } from 'drizzle-orm';
-import { core, moduleDb, num, rowsOf } from '$lib/sdk/server';
+import { bestEffort, core, moduleDb, num, rowsOf } from '$lib/sdk/server';
 import type { RequestContext } from '$lib/sdk/types';
 import { MODULE_ID } from './schemas';
 
@@ -29,6 +29,11 @@ export function resetParishGroupSyncForTests(): void {
 export async function syncParishGroups(ctx: RequestContext, force = false): Promise<void> {
 	if (!force && Date.now() - lastSync < SYNC_MS) return;
 	lastSync = Date.now();
+	// ein fehlgeschlagener Abgleich darf Belegungsplan und Gruppenliste nicht blockieren
+	await bestEffort('rooms: Gruppen aus „Gruppen“ übernehmen', () => syncNow(ctx));
+}
+
+async function syncNow(ctx: RequestContext): Promise<void> {
 	const service = await core.modules.useOptional<GroupsService>('groups', MODULE_ID);
 	const list = service ? await service.listGroups(ctx) : [];
 	await moduleDb(MODULE_ID).transaction(async (tx) => {
@@ -55,10 +60,10 @@ export async function syncParishGroups(ctx: RequestContext, force = false): Prom
 					await tx.execute(sql`UPDATE bookings SET group_id = ${g.id} WHERE group_id = ${cid}`);
 					await tx.execute(sql`DELETE FROM groups WHERE id = ${cid}`);
 				} else {
-					// vorläufiger Name mit Leerzeichen umgeht den eindeutigen Namen, das UPDATE unten setzt den echten
+					// vorläufiger Name (≤ 80 Zeichen, eindeutig) umgeht den eindeutigen Namen, das UPDATE unten setzt den echten
 					await tx.execute(
 						sql`INSERT INTO groups (id, name, color, priority, position, external)
-							SELECT ${g.id}, ${`${g.name} `}, color, priority, position, true FROM groups WHERE id = ${cid}`
+							SELECT ${g.id}, ${`~${g.id}`}, color, priority, position, true FROM groups WHERE id = ${cid}`
 					);
 					await tx.execute(sql`UPDATE bookings SET group_id = ${g.id} WHERE group_id = ${cid}`);
 					await tx.execute(sql`DELETE FROM groups WHERE id = ${cid}`);

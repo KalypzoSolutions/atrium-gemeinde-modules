@@ -207,6 +207,38 @@ describe('Dienstplan', () => {
 		expect((await call('anna', 'PUT', `/helpers/${ids.anna}`, { dutyIds: [] })).status).toBe(403);
 	});
 
+	it('Dienst entziehen gibt künftige Eintragungen frei, Ersatz rückt nach', async () => {
+		const slot = { appointmentId: sundayId, date: '2026-12-27', dutyId: lektor.id };
+		await ok('bernd', 'POST', '/signups', slot);
+		await ok('clara', 'POST', '/signups', slot);
+		await ok('admin', 'PUT', `/helpers/${ids.bernd}`, { dutyIds: [küster.id] });
+		const s = (await plan('2026-12-27', '2026-12-27')).rows[0]!.slots.find(
+			(x) => x.dutyId === lektor.id
+		)!;
+		expect(s.people.map((p) => [p.name, p.backup])).toEqual([['clara', false]]);
+		await ok('admin', 'PUT', `/helpers/${ids.bernd}`, { dutyIds: [lektor.id] });
+	});
+
+	it('deaktiviertes Konto lässt sich austragen', async () => {
+		await person('dora');
+		await ok('admin', 'PUT', `/helpers/${ids.dora}`, { dutyIds: [küster.id] });
+		const users = (
+			await createApiKey(admin, {
+				name: 'users',
+				scopes: ['core.users.view', 'core.users.edit', 'core.api.manage', 'services.plan.view']
+			})
+		).key;
+		const r = await apiCall(users, 'PATCH', `/users/${ids.dora}`, { active: false });
+		expect(r.status, JSON.stringify(r.body)).toBe(200);
+		expect(
+			(await call('admin', 'PUT', `/helpers/${ids.dora}`, { dutyIds: [küster.id] })).status
+		).toBe(404);
+		await ok('admin', 'PUT', `/helpers/${ids.dora}`, { dutyIds: [] });
+		expect(
+			(await ok<Helper[]>('admin', 'GET', '/helpers')).some((h) => h.userId === ids.dora)
+		).toBe(false);
+	});
+
 	it('Austragen nimmt die Rolle wieder weg, Konto löschen räumt auf', async () => {
 		await ok('admin', 'PUT', `/helpers/${ids.anna}`, { dutyIds: [] });
 		expect((await call('anna', 'GET', '/plan?from=2026-12-13&to=2026-12-13')).status).toBe(403);

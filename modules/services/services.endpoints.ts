@@ -393,7 +393,10 @@ export const serviceEndpoints: AnyApiEndpoint[] = [
 		body: helperInput,
 		handler: async ({ ctx, params, body }) => {
 			const users = await core.users.byIds(ctx, [params.userId]);
-			if (!users.has(params.userId)) throw errors.notFound('Konto nicht gefunden');
+			// Austragen geht auch bei deaktivierten Konten (die das Verzeichnis nicht mehr liefert)
+			if (body.dutyIds.length && !users.has(params.userId)) {
+				throw errors.notFound('Konto nicht gefunden');
+			}
 			const roleId = await core.roles.defaultRoleId(HELPER_ROLE);
 			if (roleId) await core.roles.assertCanGrant(ctx, [roleId]);
 			await db().transaction(async (tx) => {
@@ -402,6 +405,19 @@ export const serviceEndpoints: AnyApiEndpoint[] = [
 					throw errors.validation({ dutyIds: 'unbekannt' }, 'Unbekannter Dienst');
 				}
 				await tx.execute(sql`DELETE FROM helpers WHERE user_id = ${params.userId}`);
+				// künftige Eintragungen für entzogene Dienste freigeben, damit Ersatz nachrückt
+				const keep = [...new Set(body.dutyIds)];
+				await tx.execute(
+					sql`DELETE FROM signups WHERE user_id = ${params.userId} AND date >= ${todayBerlin()}
+						${
+							keep.length
+								? sql`AND duty_id NOT IN (${sql.join(
+										keep.map((d) => sql`${d}`),
+										sql`, `
+									)})`
+								: sql``
+						}`
+				);
 				for (const d of new Set(body.dutyIds)) {
 					await tx.execute(
 						sql`INSERT INTO helpers (user_id, duty_id) VALUES (${params.userId}, ${d})`

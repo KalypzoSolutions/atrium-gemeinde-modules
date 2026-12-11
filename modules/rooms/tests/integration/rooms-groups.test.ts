@@ -87,6 +87,14 @@ describe('Raumplanung nutzt die Gruppen der Gemeinde', () => {
 		expect((await apiCall(key, 'DELETE', `/modules/rooms/groups/${chorId}`)).status).toBe(409);
 	});
 
+	it('übernimmt auch Gruppen mit 80 Zeichen langem Namen', async () => {
+		const name = 'L'.repeat(80);
+		await ok<Group>('POST', '/modules/rooms/groups', { name, priority: 2 });
+		const id = (await ok<GroupInfo>('POST', '/modules/groups/groups', { name })).id;
+		const g = (await roomGroups()).find((x) => x.name === name)!;
+		expect([g.id, g.external, g.priority]).toEqual([id, true, 2]);
+	});
+
 	it('gelöschte Gruppe oder Modul aus → wieder eigene Gruppe', async () => {
 		await ok('DELETE', `/modules/groups/groups/${chorId}`);
 		expect((await roomGroups()).find((g) => g.id === chorId)?.external).toBe(false);
