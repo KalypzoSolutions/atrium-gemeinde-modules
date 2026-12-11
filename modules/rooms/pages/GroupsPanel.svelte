@@ -3,13 +3,13 @@
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash from '@lucide/svelte/icons/trash-2';
-	import { apiFetch } from '$lib/sdk/client';
+	import { ConfirmDialog, EmptyState, FormField } from '$lib/components/layout';
 	import { Button } from '$lib/components/ui/button';
 	import { ColorPicker } from '$lib/components/ui/color-picker';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Input } from '$lib/components/ui/input';
 	import { SelectField } from '$lib/components/ui/select-field';
-	import { ConfirmDialog, EmptyState, FormField } from '$lib/components/layout';
+	import { apiFetch } from '$lib/sdk/client';
 	import { GROUP_PRIORITIES, GROUP_PRIORITY_LABELS, type Group } from '../schemas';
 	import { errorInfo, groupColor } from './helpers';
 
@@ -90,7 +90,9 @@
 					<span class="min-w-0 flex-1">
 						<span class="block truncate font-medium">{g.name}</span>
 						<span class="block text-xs text-muted-foreground">
-							Vorrang {g.priority} · {GROUP_PRIORITY_LABELS[g.priority]}
+							Vorrang {g.priority} · {GROUP_PRIORITY_LABELS[g.priority]}{g.external
+								? ' · aus „Gruppen“'
+								: ''}
 						</span>
 					</span>
 					<span class="hidden text-muted-foreground sm:inline"
@@ -104,14 +106,16 @@
 					>
 						<Pencil class="size-4" />
 					</Button>
-					<Button
-						size="icon"
-						variant="ghost"
-						aria-label="{g.name} löschen"
-						onclick={() => ((deleting = g), (confirmOpen = true))}
-					>
-						<Trash class="size-4" />
-					</Button>
+					{#if !g.external}
+						<Button
+							size="icon"
+							variant="ghost"
+							aria-label="{g.name} löschen"
+							onclick={() => ((deleting = g), (confirmOpen = true))}
+						>
+							<Trash class="size-4" />
+						</Button>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -121,7 +125,9 @@
 			description="Zum Beispiel Gottesdienst, Kirchenchor, Konfirmanden, Seniorenkreis, Kita."
 		/>
 	{/if}
-	{#if error && !open}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+	{#if error && !open}
+		<p class="text-sm text-destructive" role="alert">{error}</p>
+	{/if}
 </div>
 
 <Dialog.Root bind:open>
@@ -131,12 +137,18 @@
 			<Dialog.Description>Farbe für den Belegungsplan, Vorrang bei Engpässen.</Dialog.Description>
 		</Dialog.Header>
 		<form id="group-form" class="space-y-4" onsubmit={save}>
-			<FormField label="Name *" id="group-name">
-				<Input id="group-name" bind:value={name} maxlength={80} required />
-			</FormField>
-			<FormField label="Farbe" id="group-color">
-				<ColorPicker label="Farbe der Gruppe" bind:value={color} />
-			</FormField>
+			{#if editing?.external}
+				<p class="text-sm text-muted-foreground">
+					Name und Farbe pflegst du im Modul „Gruppen“. Hier stellst du nur den Vorrang ein.
+				</p>
+			{:else}
+				<FormField label="Name *" id="group-name">
+					<Input id="group-name" bind:value={name} maxlength={80} required />
+				</FormField>
+				<FormField label="Farbe" id="group-color">
+					<ColorPicker label="Farbe der Gruppe" bind:value={color} />
+				</FormField>
+			{/if}
 			<FormField label="Vorrang" id="group-priority" hint="4 = wird zuletzt verlegt">
 				<SelectField
 					id="group-priority"
@@ -146,7 +158,9 @@
 					onchange={(v) => (priority = v ?? '3')}
 				/>
 			</FormField>
-			{#if error}<p class="text-sm text-destructive" role="alert">{error}</p>{/if}
+			{#if error}
+				<p class="text-sm text-destructive" role="alert">{error}</p>
+			{/if}
 		</form>
 		<Dialog.Footer>
 			<Button type="button" variant="outline" onclick={() => (open = false)}>Abbrechen</Button>

@@ -1,0 +1,12 @@
+{
+	"schema": 1,
+	"id": "groups",
+	"name": "Gruppen",
+	"description": "Gruppen und Kreise der Gemeinde: Beschreibung, Treffzeit, Kontakt, Leitung und Mitgliederliste. Die Raumplanung nutzt die Gruppen samt Farbe.",
+	"version": "1.0.0",
+	"core": ">=2.0.0-0 <3.0.0",
+	"dependencies": {},
+	"permissions": ["groups.group.view", "groups.group.manage"],
+	"npm": {},
+	"repository": "github:KalypzoSolutions/atrium-gemeinde-modules"
+}

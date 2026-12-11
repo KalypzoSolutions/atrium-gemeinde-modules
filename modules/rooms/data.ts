@@ -2,18 +2,18 @@
  * Datenbank-Zugriffe des Moduls (nur innerhalb von `moduleDb(MODULE_ID).transaction`, keine Core-Dienste).
  */
 import { sql } from 'drizzle-orm';
-import { inList, num, rowsOf, type Row, type Tx } from '$lib/sdk/server';
+import { inList, num, type Row, rowsOf, type Tx } from '$lib/sdk/server';
 import {
+	type BookingMode,
 	bookingMode,
 	DEFAULT_PRIORITY,
-	recurrenceRule,
-	type BookingMode,
 	type Feature,
 	type Group,
 	type MoveKind,
 	type RecurrenceRule,
 	type Room,
-	type RoomBlock
+	type RoomBlock,
+	recurrenceRule
 } from './schemas';
 
 export interface BookingRow {
@@ -316,7 +316,7 @@ async function replaceBookingFeatures(tx: Tx, id: string, featureIds: string[]):
 export async function loadGroups(tx: Tx): Promise<Group[]> {
 	const rows = await rowsOf(
 		tx,
-		sql`SELECT g.id, g.name, g.color, g.priority, g.position,
+		sql`SELECT g.id, g.name, g.color, g.priority, g.position, g.external,
 				(SELECT count(*) FROM bookings b WHERE b.group_id = g.id) AS booking_count
 			FROM groups g ORDER BY g.priority DESC, g.position, lower(g.name), g.id`
 	);
@@ -326,7 +326,8 @@ export async function loadGroups(tx: Tx): Promise<Group[]> {
 		color: text(r.color),
 		priority: num(r.priority),
 		position: num(r.position),
-		bookingCount: num(r.booking_count)
+		bookingCount: num(r.booking_count),
+		external: r.external === true
 	}));
 }
 
