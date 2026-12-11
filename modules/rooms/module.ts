@@ -4,6 +4,9 @@ import pkg from './atrium-module.json';
 import { bookingEndpoints } from './bookings.endpoints';
 import type { RoomsService } from './contract';
 import { roomsDashboard } from './dashboard';
+import m0001 from './migrations/0001_init.sql?raw';
+import m0002 from './migrations/0002_raumplanung2.sql?raw';
+import m0003 from './migrations/0003_parish_groups.sql?raw';
 import { planEndpoints, replanJob } from './plan.endpoints';
 import { onUserDeleted, resetAreas, resetUsers, subjectExport } from './privacy';
 import { roomsService } from './refs.service';
@@ -25,8 +28,6 @@ import {
 } from './schemas';
 import { roomsSearch } from './search';
 import { workflowEndpoints } from './workflow.endpoints';
-import m0001 from './migrations/0001_init.sql?raw';
-import m0002 from './migrations/0002_raumplanung2.sql?raw';
 
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
 
@@ -126,7 +127,8 @@ export default defineModule({
 	],
 	migrations: [
 		{ name: '0001_init', sql: m0001 },
-		{ name: '0002_raumplanung2', sql: m0002 }
+		{ name: '0002_raumplanung2', sql: m0002 },
+		{ name: '0003_parish_groups', sql: m0003 }
 	],
 	search: roomsSearch,
 	dashboard: roomsDashboard,

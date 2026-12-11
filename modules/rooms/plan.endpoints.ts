@@ -12,19 +12,20 @@ import {
 	type RequestContext
 } from '$lib/sdk/server';
 import { loadFeatures, loadGroups, loadRooms } from './data';
-import { expireSwaps } from './swaps.service';
 import { eventsService } from './events-link';
 import { notifyPlanChanges, notifySwap } from './notify';
+import { syncParishGroups } from './parish-groups';
 import {
 	allPlanDates,
 	computePlan,
 	horizonEnd,
 	loadPlanContext,
 	lockPlanning,
-	replan,
-	type PlanOutcome
+	type PlanOutcome,
+	replan
 } from './planning.service';
-import { MODULE_ID, PERM_MANAGE, PERM_VIEW, planInput, type PlanPreview } from './schemas';
+import { MODULE_ID, PERM_MANAGE, PERM_VIEW, type PlanPreview, planInput } from './schemas';
+import { expireSwaps } from './swaps.service';
 
 const tags = ['Modul: rooms'];
 
@@ -70,7 +71,8 @@ export const planEndpoints: AnyApiEndpoint[] = [
 		summary: 'Merkmale, Räume und Planungseinstellungen für die Oberfläche',
 		tags,
 		permission: PERM_VIEW,
-		handler: async () => {
+		handler: async ({ ctx }) => {
+			await syncParishGroups(ctx);
 			const pc = await loadPlanContext();
 			const eventsAvailable = (await eventsService()) !== null;
 			const data = await moduleDb(MODULE_ID).transaction(async (tx) => ({

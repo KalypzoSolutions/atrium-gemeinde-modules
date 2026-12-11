@@ -52,11 +52,9 @@ export const toMinutes = (t: string) => {
 export const groupColor = (color: string | null | undefined) =>
 	color ?? 'var(--color-muted-foreground)';
 
-/** Getönter Hintergrund + Randfarbe für einen Termin-Block (Gruppenfarbe) */
-export function blockStyle(color: string | null | undefined): string {
-	const c = groupColor(color);
-	return `background-color: color-mix(in oklab, ${c} 14%, var(--color-background)); border-left-color: ${c};`;
-}
+/** Linker Streifen in Gruppenfarbe für einen Termin-Block (Grund bleibt neutral, siehe Skill rooms-ux) */
+export const blockStyle = (color: string | null | undefined) =>
+	`border-left-color: ${groupColor(color)};`;
 
 /** „Heizaufwand 3 / 10“ */
 export const heatLabel = (level: number) => `Heizaufwand ${level} / 10`;

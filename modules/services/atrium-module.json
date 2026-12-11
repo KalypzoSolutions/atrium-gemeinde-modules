@@ -1,0 +1,12 @@
+{
+	"schema": 1,
+	"id": "services",
+	"name": "Dienste",
+	"description": "Dienstplan für Küster- und Lektorendienste: Termine einmalig oder wiederkehrend (wöchentlich, alle 2–4 Wochen, monatlich am Tag oder Wochentag), Eintragen mit Ersatz, eigene Rolle für alle Dienstleistenden.",
+	"version": "1.0.0",
+	"core": ">=2.0.0-0 <3.0.0",
+	"dependencies": {},
+	"permissions": ["services.plan.view", "services.plan.manage"],
+	"npm": {},
+	"repository": "github:KalypzoSolutions/atrium-gemeinde-modules"
+}

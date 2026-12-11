@@ -216,6 +216,8 @@ export interface Group {
 	priority: number;
 	position: number;
 	bookingCount: number;
+	/** Aus dem Modul „Gruppen“: Name und Farbe dort, hier nur der Vorrang */
+	external: boolean;
 }
 
 /** Raum-Anforderung ohne Zeitangaben (gemeinsam mit dem Termine-Modul) */

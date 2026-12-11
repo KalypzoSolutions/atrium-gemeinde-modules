@@ -14,21 +14,22 @@ import {
 	num,
 	rowsOf
 } from '$lib/sdk/server';
-import { loadPlanContext, lockPlanning } from './planning.service';
 import { loadBooking, loadGroups } from './data';
 import { canManage, loadMove, loadMovesFor, objectMove, resolveMove } from './moves.service';
 import { notifyManualMove, notifyObjection, notifyPlanChanges, notifySwap } from './notify';
+import { syncParishGroups } from './parish-groups';
 import { dropTargets, placeOccurrence, unpinOccurrence } from './placement.service';
+import { loadPlanContext, lockPlanning } from './planning.service';
 import {
-	MODULE_ID,
-	PERM_CREATE,
-	PERM_MANAGE,
-	PERM_VIEW,
 	groupInput,
 	idParams,
+	MODULE_ID,
 	moveParams,
 	objectionInput,
 	occurrenceParams,
+	PERM_CREATE,
+	PERM_MANAGE,
+	PERM_VIEW,
 	placeInput,
 	swapRequestInput
 } from './schemas';
@@ -51,7 +52,10 @@ export const workflowEndpoints: AnyApiEndpoint[] = [
 		summary: 'Gruppen mit Farbe und Vorrang',
 		tags,
 		permission: PERM_VIEW,
-		handler: async () => moduleDb(MODULE_ID).transaction((tx) => loadGroups(tx))
+		handler: async ({ ctx }) => {
+			await syncParishGroups(ctx);
+			return moduleDb(MODULE_ID).transaction((tx) => loadGroups(tx));
+		}
 	}),
 	defineEndpoint({
 		method: 'POST',
@@ -94,9 +98,12 @@ export const workflowEndpoints: AnyApiEndpoint[] = [
 		handler: async ({ ctx, params, body }) => {
 			try {
 				await moduleDb(MODULE_ID).transaction(async (tx) => {
+					// Gruppen aus dem Modul „Gruppen“: Name und Farbe kommen von dort, nur der Vorrang gilt
 					const rows = await rowsOf(
 						tx,
-						sql`UPDATE groups SET name = ${body.name}, color = ${body.color}, priority = ${body.priority}
+						sql`UPDATE groups SET priority = ${body.priority},
+								name = CASE WHEN external THEN name ELSE ${body.name} END,
+								color = CASE WHEN external THEN color ELSE ${body.color} END
 							WHERE id = ${params.id} RETURNING id`
 					);
 					if (!rows.length) throw errors.notFound('Gruppe nicht gefunden');
@@ -119,8 +126,12 @@ export const workflowEndpoints: AnyApiEndpoint[] = [
 		params: idParams,
 		handler: async ({ ctx, params }) => {
 			await moduleDb(MODULE_ID).transaction(async (tx) => {
-				const rows = await rowsOf(tx, sql`DELETE FROM groups WHERE id = ${params.id} RETURNING id`);
-				if (!rows.length) throw errors.notFound('Gruppe nicht gefunden');
+				const [g] = await rowsOf(tx, sql`SELECT external FROM groups WHERE id = ${params.id}`);
+				if (!g) throw errors.notFound('Gruppe nicht gefunden');
+				if (g.external) {
+					throw errors.conflict('Diese Gruppe wird im Modul „Gruppen“ verwaltet und dort gelöscht');
+				}
+				await tx.execute(sql`DELETE FROM groups WHERE id = ${params.id}`);
 			});
 			await core.audit.logFromContext(ctx, 'rooms.group.deleted', { target: params.id });
 			return { id: params.id, deleted: true };

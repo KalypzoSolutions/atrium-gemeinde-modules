@@ -5,6 +5,8 @@ Alle Module liegen unter `modules/<id>/`, der Katalog unter `modules/atrium-modu
 
 | Modul | Inhalt |
 |---|---|
+| `groups` | **Gruppen** – Gruppen und Kreise der Gemeinde mit Treffzeit, Ort, Kontakt, Leitung (Konten) und Mitgliederliste; die Leitung pflegt ihre Gruppe selbst. Die Raumplanung übernimmt Name und Farbe |
+| `services` | **Dienste** – Dienstplan für Küster und Lektoren: Termine einmalig oder wiederkehrend (wöchentlich, alle 2/3/4 Wochen, monatlich am Tag oder am n-ten/letzten Wochentag), Tabelle zum Eintragen „Ich habe Zeit“ – auch als Ersatz, wenn schon jemand eingetragen ist. Eingetragene Personen bekommen automatisch die Rolle „Küster & Lektoren“ |
 | `rooms` | **Räume** – Raumplanung: Räume mit Merkmalen, feste oder flexible Buchungen, wöchentliche Dauertermine, automatische Zuweisung des kleinsten passenden Raums (Heizkosten sparen), Umplanung mit Benachrichtigung, Verknüpfung mit „Termine“ |
 
 ## Raumplanung (`rooms`) im Überblick
@@ -37,14 +39,14 @@ Der Core ist als Git-Submodul `.core` auf einen festen Stand gepinnt.
 
 ```bash
 git clone --recurse-submodules <url> && cd atrium-gemeinde-modules
-npm run setup        # Core-Abhängigkeiten, node_modules-Link, Pakete der Module
-npm run check        # Typprüfung (Core + Module)
-npm test             # Tests der Module (Vitest, PGlite)
-npm run build        # Produktions-Build
-npm run demo         # Demo-Server http://localhost:4300 mit diesen Modulen
-node scripts/seed-demo-rooms.mjs   # Beispielräume und -buchungen
-npm run check:catalog && npm run check:migrations
+bun run setup        # Core-Abhängigkeiten, node_modules-Link, Pakete der Module
+bun run check        # Typprüfung (Core + Module)
+bun run test         # Tests der Module (Vitest, PGlite)
+bun run build        # Produktions-Build
+bun run demo         # Demo-Server http://localhost:4300 mit diesen Modulen
+bun scripts/seed-demo-rooms.mjs   # Beispielräume und -buchungen
+bun run check:catalog && bun run check:migrations
 ```
 
-Core aktualisieren: `git -C .core fetch --tags && git -C .core checkout <tag>`, dann `npm run setup -- --force`, prüfen, committen.
+Core aktualisieren: `git -C .core fetch --tags && git -C .core checkout <tag>`, dann `bun run setup -- --force`, prüfen, committen.
 Regeln für die Arbeit an Modulen: `.core/.claude/rules/modules.md` und `.claude/rules/module-<id>.md`.
